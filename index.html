@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>心脉 HeartPulse - 3.0 智能逻辑版</title>
+    <style>
+        /* 继承 2.0 的美化样式 */
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #020617 100%);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            color: #e2e8f0;
+            font-family: "PingFang SC", sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+        @keyframes gradientBG { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+
+        #app-container {
+            width: 85%;
+            max-width: 450px;
+            text-align: center;
+            padding: 40px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            border-radius: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        /* 3.0 新增：输入框样式 */
+        input {
+            width: 80%;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid #475569;
+            border-radius: 10px;
+            color: white;
+            margin-bottom: 20px;
+            outline: none;
+        }
+
+        .message { font-size: 1.1rem; line-height: 1.8; margin-bottom: 25px; transition: opacity 0.5s; }
+        .btn { background: linear-gradient(90deg, #3b82f6, #8b5cf6); border: none; color: white; padding: 12px 30px; border-radius: 50px; cursor: pointer; }
+        #canvas-container { display: none; margin: 20px auto; }
+        canvas { cursor: crosshair; filter: drop-shadow(0 0 8px #60a5fa); }
+        .scientific-note { font-size: 0.85rem; color: #94a3b8; margin-top: 30px; display: none; }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <div id="phase-input">
+        <p class="message">老友，今天周几不重要，<br>重要的是，你现在的感觉如何？</p>
+        <input type="text" id="user-mood" placeholder="比如：被导师骂了、睡不着、没动力...">
+        <br>
+        <button class="btn" onclick="analyzeMood()">告诉它</button>
+    </div>
+
+    <div id="phase-empathy" style="display:none;">
+        <div id="empathy-text" class="message"></div>
+        <button class="btn" onclick="startRitual()">理顺气场</button>
+    </div>
+
+    <div id="canvas-container">
+        <canvas id="threadCanvas" width="300" height="200"></canvas>
+        <p style="font-size: 0.85rem; color: #60a5fa;">拨开乱线，清空杂念</p>
+    </div>
+
+    <div id="result-box" class="message" style="display:none;"></div>
+    <div id="sci-note" class="scientific-note"></div>
+</div>
+
+<script>
+    let userMoodText = "";
+
+    function analyzeMood() {
+        userMoodText = document.getElementById('user-mood').value;
+        const phaseInput = document.getElementById('phase-input');
+        const phaseEmpathy = document.getElementById('phase-empathy');
+        const empathyText = document.getElementById('empathy-text');
+
+        // 简单的逻辑判断：模拟 AI 的“关键词抓取”
+        let response = "";
+        if (userMoodText.includes("导师") || userMoodText.includes("老师") || userMoodText.includes("老板")) {
+            response = "又是那种‘想逃却逃不掉’的压迫感吧？感觉自己在对方眼里只是个零件。这种被透支的感觉，真的很泄气。";
+        } else if (userMoodText.includes("睡") || userMoodText.includes("累")) {
+            response = "大脑像个关不掉的电磁炉，明明身体很累，思绪却在乱跳。这种失控感，让你觉得连休息都是一种奢侈。";
+        } else {
+            response = "那种明明在努力生活，却感觉像撞在一堵透明墙上的困顿感，我收到了。此时此刻，你确实需要给自己留个出口。";
+        }
+
+        empathyText.innerText = response;
+        phaseInput.style.display = 'none';
+        phaseEmpathy.style.display = 'block';
+    }
+
+    function startRitual() {
+        document.getElementById('phase-empathy').style.display = 'none';
+        document.getElementById('canvas-container').style.display = 'block';
+        initCanvas();
+    }
+
+    // 交互逻辑保持不变... (此处省略部分重复代码，直接运行即可)
+    function initCanvas() {
+        const canvas = document.getElementById('threadCanvas');
+        const ctx = canvas.getContext('2d');
+        let lines = [{y:40, s:false}, {y:70, s:false}, {y:100, s:false}, {y:130, s:false}, {y:160, s:false}];
+        let count = 0;
+        function draw() {
+            ctx.clearRect(0,0,300,200);
+            lines.forEach(l => {
+                ctx.beginPath(); ctx.strokeStyle = l.s ? '#60a5fa' : '#475569'; ctx.lineWidth = 2;
+                if(l.s) { ctx.moveTo(20,l.y); ctx.lineTo(280,l.y); }
+                else { ctx.moveTo(20,l.y); ctx.bezierCurveTo(100,l.y-30,200,l.y+30,280,l.y); }
+                ctx.stroke();
+            });
+        }
+        canvas.onmousedown = (e) => {
+            const r = canvas.getBoundingClientRect(); const my = e.clientY - r.top;
+            lines.forEach(l => { if(Math.abs(my-l.y)<20 && !l.s){ l.s=true; count++; } });
+            draw(); if(count===5) setTimeout(showFinal, 600);
+        };
+        draw();
+    }
+
+    function showFinal() {
+        document.getElementById('canvas-container').style.display = 'none';
+        const resultBox = document.getElementById('result-box');
+        const sciNote = document.getElementById('sci-note');
+
+        // 针对不同心情给出的建议
+        if (userMoodText.includes("导师")) {
+            resultBox.innerText = "“转运建议：明天回学校前，把书包里那些揉成一团的草稿纸或过期的收据清理干净。把物理空间腾出来，你的‘气’才不会被困在琐碎里。”";
+            sciNote.innerText = "💡 科学彩蛋：这在心理学中叫‘整理效应’，通过清理外部冗余，能有效减轻大脑对特定负面社交对象的焦虑感。";
+        } else {
+            resultBox.innerText = "“转运建议：明天去公司，试着把桌上那些缠在一起的数据线理顺。在物理空间上‘顺’了，心里的那股乱劲儿也就有个出口了。”";
+            sciNote.innerText = "💡 科学彩蛋：这利用了‘环境认知干预’，通过重塑物理环境秩序来缓解大脑的认知过载。";
+        }
+
+        resultBox.style.display = 'block';
+        sciNote.style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
