@@ -3,15 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>心脉 HeartPulse 4.0</title>
+    <title>心脉 HeartPulse - 5.2 终极原型</title>
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
     <style>
+        /* 基础样式与背景动画 */
         body {
             background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #020617 100%);
             background-size: 400% 400%;
             animation: gradientBG 15s ease infinite;
             color: #e2e8f0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-family: -apple-system, sans-serif;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -19,32 +20,29 @@
             margin: 0;
             padding: 20px;
             box-sizing: border-box;
+            -webkit-font-smoothing: antialiased; /* 字体抗锯齿 */
+        }
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
         }
 
         #app-container {
             width: 100%;
-            max-width: 380px; /* 完美契合主流手机宽度 */
+            max-width: 380px;
             text-align: center;
-            padding: 30px 20px;
+            padding: 35px 20px;
             background: rgba(255, 255, 255, 0.08);
-            backdrop-filter: blur(20px);
-            border-radius: 24px;
+            backdrop-filter: blur(25px);
+            border-radius: 30px;
             border: 1px solid rgba(255, 255, 255, 0.1);
-            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+            position: relative;
+            overflow: hidden; /* 隐藏海报截图时的溢出 */
         }
 
-        /* 移动端输入框美化 */
-        input {
-            width: 90%;
-            padding: 15px;
-            background: rgba(0, 0, 0, 0.2);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            border-radius: 12px;
-            color: white;
-            font-size: 16px; /* 防止 iOS 自动放大屏幕 */
-            margin-bottom: 20px;
-        }
-
+        /* 统一按钮风格 */
         .btn {
             background: linear-gradient(90deg, #6366f1, #a855f7);
             border: none;
@@ -53,114 +51,126 @@
             border-radius: 50px;
             font-weight: 600;
             cursor: pointer;
+            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
+            transition: transform 0.2s ease-in-out;
             -webkit-tap-highlight-color: transparent;
         }
+        .btn:hover { transform: translateY(-2px); }
 
-        /* 海报预览区域样式 */
-        #poster-area {
-            display: none;
-            background: linear-gradient(180deg, #1e293b, #0f172a);
-            padding: 30px;
-            border-radius: 20px;
-            margin-top: 20px;
-            border: 1px solid #3b82f6;
+        /* 输入框样式 */
+        input[type="text"] {
+            width: 85%;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            color: white;
+            font-size: 16px;
+            margin: 20px 0;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        input[type="text"]:focus { border-color: #6366f1; }
+
+        /* 音频切换图标 */
+        #audio-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 20px;
+            cursor: pointer;
+            opacity: 0.6;
+            z-index: 10;
         }
 
-        canvas { touch-action: none; cursor: crosshair; }
+        /* 画布与文字提示 */
+        canvas {
+            touch-action: none;
+            margin: 20px 0;
+            filter: drop-shadow(0 0 10px #60a5fa);
+            border: 1px dashed rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+        }
+
+        /* 海报生成区域 */
+        #poster-display {
+            display: none; /* 初始隐藏 */
+            margin-top: 25px;
+        }
+
+        /* 海报内容 - 将被html2canvas捕获的区域 */
+        #poster-capture {
+            background-image: url('https://w.wallhaven.cc/full/xl/wallhaven-xlsg3l.jpg'); /* 替换为你的星空图片链接 */
+            background-size: cover;
+            background-position: center;
+            padding: 40px 30px;
+            border-radius: 20px;
+            text-align: left;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        #poster-capture::before { /* 增加一个半透明黑色蒙层，让文字更清晰 */
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(0,0,0,0.4);
+            border-radius: 20px;
+        }
+        #poster-capture > * { position: relative; z-index: 1; } /* 确保文字在蒙层之上 */
+
+
+        .poster-header {
+            font-size: 0.8rem;
+            color: #c4b5fd;
+            letter-spacing: 2px;
+            margin-bottom: 25px;
+            border-bottom: 1px solid rgba(196, 181, 253, 0.2);
+            padding-bottom: 10px;
+        }
+
+        .poster-content {
+            font-size: 1.2rem;
+            line-height: 1.6;
+            font-weight: 300;
+            margin-bottom: 30px;
+            color: #f8fafc;
+        }
+
+        .poster-footer {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            line-height: 1.5;
+        }
+
+        #download-img {
+            width: 100%;
+            border-radius: 15px;
+            border: 2px solid #6366f1;
+            margin-top: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            display: none; /* 生成后才显示 */
+        }
+        #save-hint {
+            color: #64748b;
+            font-size: 0.75rem;
+            margin-top: 15px;
+            display: none;
+        }
     </style>
 </head>
 <body>
 
+<audio id="bg-music" loop>
+    <source src="https://assets.mixkit.co/active_storage/sfx/2429/2429-preview.mp3" type="audio/mpeg">
+</audio>
+<audio id="ding-sound">
+    <source src="https://assets.mixkit.co/active_storage/sfx/2019/2019-preview.mp3" type="audio/mpeg">
+</audio>
+
+<div id="audio-toggle" onclick="toggleMute()">🔊</div>
+
 <div id="app-container">
-    <div id="phase-input">
-        <h2 style="font-weight: 300;">你好，老友</h2>
-        <p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 30px;">写下此刻缠绕在你心头的困惑...</p>
-        <input type="text" id="user-mood" placeholder="比如：周一焦虑、想念某人...">
-        <br>
-        <button class="btn" onclick="analyzeMood()">感知气场</button>
-    </div>
-
-    <div id="phase-action" style="display:none;">
-        <p id="empathy-text" style="margin-bottom: 30px; line-height: 1.6;"></p>
-        <canvas id="threadCanvas" width="300" height="200"></canvas>
-        <p id="guide-text" style="font-size: 0.8rem; color: #60a5fa;">手指滑动，拨云见日</p>
-    </div>
-
-    <div id="phase-result" style="display:none;">
-        <div id="poster-capture" style="padding: 20px; border-radius: 15px;">
-            <p style="font-size: 0.8rem; color: #8b5cf6; text-transform: uppercase;">— 心脉 · 今日解局 —</p>
-            <p id="final-tip" style="font-size: 1.1rem; margin: 20px 0;"></p>
-            <p id="final-sci" style="font-size: 0.75rem; color: #64748b; border-top: 1px solid #334155; padding-top: 15px;"></p>
-        </div>
-        <button class="btn" onclick="generatePoster()" style="margin-top: 20px;">生成转运海报</button>
-        <p style="font-size: 0.7rem; color: #475569; margin-top: 10px;">生成后长按图片保存分享</p>
-    </div>
-
-    <div id="final-image-area" style="display:none; margin-top: 20px;">
-        <img id="download-img" style="width: 100%; border-radius: 15px; border: 2px solid #6366f1;">
-        <button class="btn" onclick="location.reload()" style="margin-top: 20px; background: #334155;">再次问诊</button>
-    </div>
-</div>
-
-<script>
-    let mood = "";
-    const ctx = document.getElementById('threadCanvas').getContext('2d');
-    let lines = [{y:50, s:false}, {y:100, s:false}, {y:150, s:false}];
-    let count = 0;
-
-    function analyzeMood() {
-        mood = document.getElementById('user-mood').value || "迷茫";
-        document.getElementById('phase-input').style.display = 'none';
-        document.getElementById('phase-action').style.display = 'block';
-        
-        let resp = mood.includes("睡") ? "身心不同步，是大脑在空转。理顺它，找回频率。" : "感知到了一层透明的阻力。拨开这些乱线，找回你的出口。";
-        document.getElementById('empathy-text').innerText = resp;
-        draw();
-    }
-
-    // 绘制逻辑
-    function draw() {
-        ctx.clearRect(0,0,300,200);
-        lines.forEach(l => {
-            ctx.beginPath(); ctx.strokeStyle = l.s ? '#60a5fa' : '#475569'; ctx.lineWidth = 3;
-            if(l.s) { ctx.moveTo(20,l.y); ctx.lineTo(280,l.y); }
-            else { ctx.moveTo(20,l.y); ctx.bezierCurveTo(80,l.y-30, 220,l.y+30, 280,l.y); }
-            ctx.stroke();
-        });
-    }
-
-    // 适配移动端触摸
-    const canvas = document.getElementById('threadCanvas');
-    canvas.addEventListener('touchstart', (e) => {
-        e.preventDefault();
-        const touch = e.touches[0];
-        const rect = canvas.getBoundingClientRect();
-        const my = touch.clientY - rect.top;
-        lines.forEach(l => { if(Math.abs(my-l.y)<25 && !l.s){ l.s=true; count++; } });
-        draw();
-        if(count === lines.length) setTimeout(showResult, 600);
-    });
-
-    function showResult() {
-        document.getElementById('phase-action').style.display = 'none';
-        document.getElementById('phase-result').style.display = 'block';
-        document.getElementById('final-tip').innerText = "“理顺心脉的第一步：整理你的桌面。物理空间的秩序，就是心理秩序的起点。”";
-        document.getElementById('final-sci').innerText = "💡 科学原理：具身认知理论认为，通过简单的秩序化动作，可以有效降低焦虑水平。";
-    }
-
-    // 海报生成核心代码
-    function generatePoster() {
-        const area = document.getElementById('poster-capture');
-        // 临时给背景上色以便截图好看
-        area.style.background = "#1e293b";
-        
-        html2canvas(area).then(canvas => {
-            const imgData = canvas.toDataURL("image/png");
-            document.getElementById('download-img').src = imgData;
-            document.getElementById('phase-result').style.display = 'none';
-            document.getElementById('final-image-area').style.display = 'block';
-        });
-    }
-</script>
-</body>
-</html>
+    <div id="phase-start">
+        <h2 style="font-weight: 200; letter-spacing: 2px;">心脉</h2>
+        <p style="color: #94a3b8; margin-bottom: 30px;">闭上眼，深呼吸，<br>听听此刻内心的声音。</p>
+        <button class="btn"
