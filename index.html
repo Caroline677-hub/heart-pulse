@@ -3,174 +3,242 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>心脉 HeartPulse - 5.2 终极原型</title>
+    <title>心脉 HeartPulse 5.2</title>
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
     <style>
-        /* 基础样式与背景动画 */
-        body {
-            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #020617 100%);
-            background-size: 400% 400%;
-            animation: gradientBG 15s ease infinite;
-            color: #e2e8f0;
-            font-family: -apple-system, sans-serif;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-            margin: 0;
-            padding: 20px;
-            box-sizing: border-box;
-            -webkit-font-smoothing: antialiased; /* 字体抗锯齿 */
-        }
-        @keyframes gradientBG {
-            0% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-            100% { background-position: 0% 50%; }
-        }
+        :root { --bg: #f6f3eb; --main: #3a2e2a; --dim: #968982; --accent: #a67c52; }
+        body { background: var(--bg); color: var(--main); font-family: "Source Han Serif SC", serif; margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
+        #app-container { width: 88%; max-width: 420px; text-align: center; height: 90vh; display: flex; flex-direction: column; justify-content: center; position: relative; }
+        
+        /* 基础样式 */
+        .story-text { font-size: 1.05rem; line-height: 1.8; margin-bottom: 20px; font-weight: 300; animation: fadeIn 0.8s; }
+        .input-group { background: rgba(255,255,255,0.3); padding: 20px; border-radius: 20px; border: 1px solid rgba(226, 221, 211, 0.5); }
+        input { width: 100%; background: none; border: none; border-bottom: 1.5px solid var(--main); color: var(--main); padding: 12px 0; text-align: center; font-size: 1.05rem; outline: none; margin-bottom: 15px; }
+        .tag { font-size: 0.78rem; color: var(--dim); padding: 6px 14px; border-radius: 20px; border: 1px solid #e2ddd3; cursor: pointer; }
+        .example-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 25px; }
+        .archetype-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 15px 0; }
+        .archetype-btn { background: none; border: 1px solid var(--dim); padding: 10px; border-radius: 8px; font-size: 0.85rem; color: var(--main); cursor: pointer; }
+        .archetype-btn.active { background: var(--main); color: var(--bg); border-color: var(--main); }
+        .btn { background: var(--main); border: none; color: var(--bg); padding: 16px 50px; border-radius: 4px; font-size: 0.95rem; letter-spacing: 2px; cursor: pointer; margin-top: 10px; transition: 0.3s; }
+        
+        /* 交互样式 */
+        #breath-circle { width: 100px; height: 100px; border: 1px solid var(--main); border-radius: 50%; margin: 30px auto; display: flex; justify-content: center; align-items: center; }
+        .skip-link { display: block; margin-top: 30px; font-size: 0.8rem; color: var(--dim); text-decoration: underline; cursor: pointer; }
+        canvas { touch-action: none; background: rgba(255,255,255,0.1); border-radius: 12px; }
+        .hidden { display: none !important; }
 
-        #app-container {
-            width: 100%;
-            max-width: 380px;
-            text-align: center;
-            padding: 35px 20px;
-            background: rgba(255, 255, 255, 0.08);
-            backdrop-filter: blur(25px);
-            border-radius: 30px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            box-shadow: 0 20px 50px rgba(0,0,0,0.4);
-            position: relative;
-            overflow: hidden; /* 隐藏海报截图时的溢出 */
-        }
+        /* 问答 */
+        .quiz-chat-container { text-align: left; padding: 10px; }
+        .chat-bubble { background: #fff; padding: 15px 20px; border-radius: 15px 15px 15px 0; margin-bottom: 20px; font-size: 0.95rem; line-height: 1.6; box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
+        .quiz-options-box { display: flex; flex-direction: column; gap: 10px; }
+        .quiz-opt-btn { background: rgba(255,255,255,0.6); border: 1px solid #e2ddd3; padding: 14px; border-radius: 10px; font-size: 0.9rem; text-align: left; cursor: pointer; color: var(--main); }
 
-        /* 统一按钮风格 */
-        .btn {
-            background: linear-gradient(90deg, #6366f1, #a855f7);
-            border: none;
-            color: white;
-            padding: 14px 40px;
-            border-radius: 50px;
-            font-weight: 600;
-            cursor: pointer;
-            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
-            transition: transform 0.2s ease-in-out;
-            -webkit-tap-highlight-color: transparent;
-        }
-        .btn:hover { transform: translateY(-2px); }
+        /* 最终信笺：优化排版支持长内容 */
+        #poster-capture { background: var(--bg); padding: 40px 25px; text-align: left; border: 1px solid #eee; position: relative; width: 100%; box-sizing: border-box; }
+        .res-header { font-size: 0.7rem; color: var(--dim); letter-spacing: 2px; border-bottom: 1px solid #ddd; padding-bottom: 10px; margin-bottom: 20px; }
+        .res-meta { font-size: 1.2rem; font-weight: bold; margin-bottom: 15px; border-left: 4px solid var(--main); padding-left: 12px; }
+        .res-yi-section { background: rgba(58,46,42,0.05); padding: 12px; border-radius: 4px; font-size: 0.9rem; margin-bottom: 15px; border: 1px dashed var(--dim); }
+        .res-truth { font-size: 0.95rem; line-height: 1.7; color: #4a403a; margin-bottom: 20px; }
+        .res-action { background: #efece4; padding: 15px; border-radius: 4px; font-size: 0.85rem; line-height: 1.6; margin-bottom: 15px; }
+        
+        /* 分享按钮组 */
+        .share-area { margin-top: 20px; width: 100%; }
+        .share-links { display: flex; justify-content: space-around; gap: 8px; margin-top: 15px; }
+        .share-btn { font-size: 0.75rem; color: var(--main); border: 1px solid var(--main); padding: 8px 12px; border-radius: 4px; cursor: pointer; text-decoration: none; }
+        .share-tip { font-size: 0.7rem; color: var(--accent); margin-top: 10px; font-weight: bold; }
 
-        /* 输入框样式 */
-        input[type="text"] {
-            width: 85%;
-            padding: 15px;
-            background: rgba(0, 0, 0, 0.2);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            border-radius: 12px;
-            color: white;
-            font-size: 16px;
-            margin: 20px 0;
-            outline: none;
-            transition: border-color 0.3s;
-        }
-        input[type="text"]:focus { border-color: #6366f1; }
-
-        /* 音频切换图标 */
-        #audio-toggle {
-            position: absolute;
-            top: 20px;
-            right: 20px;
-            font-size: 20px;
-            cursor: pointer;
-            opacity: 0.6;
-            z-index: 10;
-        }
-
-        /* 画布与文字提示 */
-        canvas {
-            touch-action: none;
-            margin: 20px 0;
-            filter: drop-shadow(0 0 10px #60a5fa);
-            border: 1px dashed rgba(255, 255, 255, 0.1);
-            border-radius: 8px;
-        }
-
-        /* 海报生成区域 */
-        #poster-display {
-            display: none; /* 初始隐藏 */
-            margin-top: 25px;
-        }
-
-        /* 海报内容 - 将被html2canvas捕获的区域 */
-        #poster-capture {
-            background-image: url('https://w.wallhaven.cc/full/xl/wallhaven-xlsg3l.jpg'); /* 替换为你的星空图片链接 */
-            background-size: cover;
-            background-position: center;
-            padding: 40px 30px;
-            border-radius: 20px;
-            text-align: left;
-            position: relative;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-        }
-        #poster-capture::before { /* 增加一个半透明黑色蒙层，让文字更清晰 */
-            content: '';
-            position: absolute;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background-color: rgba(0,0,0,0.4);
-            border-radius: 20px;
-        }
-        #poster-capture > * { position: relative; z-index: 1; } /* 确保文字在蒙层之上 */
-
-
-        .poster-header {
-            font-size: 0.8rem;
-            color: #c4b5fd;
-            letter-spacing: 2px;
-            margin-bottom: 25px;
-            border-bottom: 1px solid rgba(196, 181, 253, 0.2);
-            padding-bottom: 10px;
-        }
-
-        .poster-content {
-            font-size: 1.2rem;
-            line-height: 1.6;
-            font-weight: 300;
-            margin-bottom: 30px;
-            color: #f8fafc;
-        }
-
-        .poster-footer {
-            font-size: 0.75rem;
-            color: #94a3b8;
-            line-height: 1.5;
-        }
-
-        #download-img {
-            width: 100%;
-            border-radius: 15px;
-            border: 2px solid #6366f1;
-            margin-top: 20px;
-            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
-            display: none; /* 生成后才显示 */
-        }
-        #save-hint {
-            color: #64748b;
-            font-size: 0.75rem;
-            margin-top: 15px;
-            display: none;
-        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
     </style>
 </head>
 <body>
 
-<audio id="bg-music" loop>
-    <source src="https://assets.mixkit.co/active_storage/sfx/2429/2429-preview.mp3" type="audio/mpeg">
-</audio>
-<audio id="ding-sound">
-    <source src="https://assets.mixkit.co/active_storage/sfx/2019/2019-preview.mp3" type="audio/mpeg">
-</audio>
-
-<div id="audio-toggle" onclick="toggleMute()">🔊</div>
-
 <div id="app-container">
-    <div id="phase-start">
-        <h2 style="font-weight: 200; letter-spacing: 2px;">心脉</h2>
-        <p style="color: #94a3b8; margin-bottom: 30px;">闭上眼，深呼吸，<br>听听此刻内心的声音。</p>
-        <button class="btn"
+    <div id="phase-1">
+        <div class="story-text">此刻，你感觉心气困在了哪里？</div>
+        <div class="archetype-grid">
+            <button class="archetype-btn" onclick="selectArchetype(this, '坎水')">坎为水 · 陷溺感</button>
+            <button class="archetype-btn" onclick="selectArchetype(this, '坤地')">坤为地 · 承重感</button>
+            <button class="archetype-btn" onclick="selectArchetype(this, '巽风')">巽为风 · 漂浮感</button>
+            <button class="archetype-btn" onclick="selectArchetype(this, '艮山')">艮为山 · 阻滞感</button>
+        </div>
+        <div class="input-group">
+            <input type="text" id="user-mood" placeholder="心里那股乱劲儿，源自哪儿？" maxlength="15">
+            <div class="example-tags">
+                <span class="tag" onclick="fillExample('职场受气')">职场受气</span>
+                <span class="tag" onclick="fillExample('关系消耗')">关系消耗</span>
+                <span class="tag" onclick="fillExample('自我怀疑')">自我怀疑</span>
+                <span class="tag" onclick="fillExample('前路有墙')">前路有墙</span>
+            </div>
+            <button class="btn" onclick="startHealing()">寻个出口</button>
+        </div>
+    </div>
+
+    <div id="phase-breath" class="hidden">
+        <div class="story-text" id="echo-text"></div>
+        <div id="breath-circle"><span id="breath-text">调息</span></div>
+        <span class="skip-link" onclick="toCanvas()">不想呼吸了，直接理理线</span>
+    </div>
+
+    <div id="phase-2" class="hidden">
+        <div class="story-text" style="font-size: 0.9rem;">试着拨动这些乱线。物理上的“顺”，<br>能把心里的“气”给带通畅。</div>
+        <canvas id="threadCanvas" width="320" height="220"></canvas>
+    </div>
+
+    <div id="phase-quiz" class="hidden">
+        <div class="quiz-chat-container">
+            <div class="chat-bubble" id="quiz-question-text">线顺了，心也静了。不如我们再往深处聊聊？我想看看你内心的生命画轴。</div>
+            <div class="quiz-options-box" id="quiz-options-box">
+                <button class="quiz-opt-btn" onclick="beginQuiz()">好啊，听你的</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="phase-3" class="hidden" style="overflow-y: auto;">
+        <div id="poster-capture">
+            <div class="res-header">内在回响 · 生命画轴</div>
+            <div class="res-meta" id="res-meta"></div>
+            <div class="res-yi-section" id="res-yi"></div>
+            <div class="res-truth" id="res-truth"></div>
+            <div class="res-action" id="res-action"></div>
+        </div>
+        <button class="btn" onclick="takeShot()">留存这份感悟</button>
+    </div>
+
+    <div id="phase-4" class="hidden">
+        <img id="final-img" style="width: 100%; border-radius: 4px; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
+        <div class="share-area">
+            <div class="share-tip">✨ 已经为你生成专属心脉海报</div>
+            <div class="share-links">
+                <a class="share-btn" onclick="alert('微信/小红书：长按上方图片保存并分享')">微信/小红书</a>
+                <a id="weibo-link" class="share-btn" target="_blank">分享至微博</a>
+                <a class="share-btn" onclick="location.reload()">再测一次</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let userWords = "", selectedType = "", activeAnimation = null, quizScore = 0, currentQ = 0, isThreadDone = false;
+
+    const quizData = [
+        { q: "遇到挑战时，你的第一反应通常是？", options: [{ t: "希望能有一个标准的、正确的答案来参考", s: 1 }, { t: "凭借经验去硬扛，或者想证明自己是对的", s: 2 }, { t: "跳出对错，观察各种可能性并整合它们", s: 3 }] },
+        { q: "关于目前的健康和身体，你的感受更接近？", options: [{ t: "它只是个被动的工具，经常被我忽视", s: 1 }, { t: "在努力管理它，但总感到某种压力或焦虑", s: 2 }, { t: "它是我的盟友，我能感知能量的流动", s: 3 }] },
+        { q: "当你感到空虚或迷茫时，你会？", options: [{ t: "通过刷手机、吃东西等分散注意力", s: 1 }, { t: "试图通过学习新知识来填补和缓解", s: 2 }, { t: "复盘当下的系统，看看到底哪里卡住了", s: 3 }] },
+        { q: "你如何看待 AI 这个时代的工具？", options: [{ t: "觉得它会逐渐取代人，让人感到危机", s: 1 }, { t: "主要用来提效，帮我完成繁琐的杂活", s: 2 }, { t: "把它看作我心智的延伸，协同进化", s: 3 }] }
+    ];
+
+    const yiConfig = {
+        '坎水': "<b>【坎为水】现状：</b>你像掉进了一个深水坑。越挣扎水越混。易经讲‘习坎’，意思是这时候别急着爬出来，先学会顺着水流待着，稳住心神。",
+        '坤地': "<b>【坤为地】现状：</b>你现在太‘厚德载物’了，谁的事情都想扛，把自己累得像块老土地。易经讲‘柔顺利贞’，该示弱时就示弱，别硬撑。",
+        '巽风': "<b>【巽为风】现状：</b>你的念头太乱了，像一阵乱刮的风，看似在动其实没方向。易经讲‘随风巽’，你需要找个‘大人’（主见），让风往一个方向吹。",
+        '艮山': "<b>【艮为山】现状：</b>你感觉前路撞墙了，走不动。易经讲‘艮其背’，意思是该停就停。这不是怂，是积蓄能量，等山下的雾散了再走。"
+    };
+
+    function selectArchetype(btn, type) {
+        document.querySelectorAll('.archetype-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active'); selectedType = type;
+    }
+    function fillExample(text) { document.getElementById('user-mood').value = text; }
+    function showPhase(id) {
+        document.querySelectorAll('#app-container > div').forEach(div => div.classList.add('hidden'));
+        document.getElementById('phase-'+id).classList.remove('hidden');
+    }
+
+    function startHealing() {
+        userWords = document.getElementById('user-mood').value.trim() || "无名波动";
+        if(!selectedType) return alert("选一个意象再走吧...");
+        document.getElementById('echo-text').innerText = "此刻的你，心气困于" + selectedType;
+        showPhase('breath'); startBreathSequence();
+    }
+
+    async function startBreathSequence() {
+        const bText = document.getElementById('breath-text'), circle = document.getElementById('breath-circle');
+        try {
+            bText.innerText = "呼气"; activeAnimation = circle.animate([{transform:'scale(1)'},{transform:'scale(1.3)'}], 4000); await activeAnimation.finished;
+            bText.innerText = "吸气"; activeAnimation = circle.animate([{transform:'scale(1.3)'},{transform:'scale(1)'}], 4000); await activeAnimation.finished;
+            toCanvas();
+        } catch(e){}
+    }
+    function toCanvas() { if(activeAnimation) activeAnimation.cancel(); showPhase('2'); initCanvas(); }
+
+    function initCanvas() {
+        const canvas = document.getElementById('threadCanvas'), ctx = canvas.getContext('2d');
+        let lines = [{y:60,s:false},{y:110,s:false},{y:160,s:false}];
+        let animId;
+        function draw() {
+            if(isThreadDone) return cancelAnimationFrame(animId);
+            ctx.clearRect(0,0,320,220);
+            lines.forEach(l => {
+                ctx.beginPath(); ctx.strokeStyle = l.s ? '#3a2e2a' : '#d8d1ca'; ctx.lineWidth = 2.5;
+                if(l.s){ ctx.moveTo(40,l.y); ctx.lineTo(280,l.y); }
+                else { ctx.moveTo(40,l.y); ctx.bezierCurveTo(100,l.y-25,220,l.y+25,280,l.y); }
+                ctx.stroke();
+            });
+            animId = requestAnimationFrame(draw);
+        }
+        canvas.onmousedown=(e)=>{
+            const rect = canvas.getBoundingClientRect();
+            const cy = (e.clientY - rect.top) * (220 / rect.height);
+            lines.forEach(l => { if(Math.abs(cy-l.y)<25) l.s=true; });
+            if(lines.every(l=>l.s)) { isThreadDone = true; setTimeout(() => showPhase('quiz'), 800); }
+        };
+        draw();
+    }
+
+    function beginQuiz() { renderQuestion(); }
+    function renderQuestion() {
+        const qText = document.getElementById('quiz-question-text'), optBox = document.getElementById('quiz-options-box'), q = quizData[currentQ];
+        qText.innerText = q.q; optBox.innerHTML = "";
+        q.options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'quiz-opt-btn'; btn.innerText = opt.t;
+            btn.onclick = () => { quizScore += opt.s; currentQ++; if(currentQ < quizData.length) renderQuestion(); else generateResult(); };
+            optBox.appendChild(btn);
+        });
+    }
+
+    function generateResult() {
+        showPhase('3');
+        const avg = quizScore / quizData.length;
+        let res = {};
+        const commonTruth = "针对你说的“" + userWords + "”，我们要看穿表现看本质。";
+
+        if(avg < 1.6) {
+            res = {
+                meta: "生命底色：静候觉醒的求索者",
+                truth: commonTruth + "大白话：你现在处于‘等救世主’的逻辑里。觉得生活不如意是因为环境不好、别人不对。但真相是：你把人生的方向盘交给了别人。你怕犯错，所以你只想要个‘正确答案’，但这世界上哪有标准答案啊？",
+                action: "<b>干货建议：</b>明天关掉手机一小时，哪怕只是决定中午吃什么而不去问同事，也是在拿回自主权。记住：不完美的操作，胜过完美的等待。"
+            };
+        } else if(avg < 2.5) {
+            res = {
+                meta: "生命底色：勇敢突围的拓荒人",
+                truth: commonTruth + "大白话：你现在是‘拼命三郎’，靠意志力硬顶。你在外表上很坚强，但心里已经快干涸了。你总觉得只要再努力一点，那破事儿就能解决。真相是：你越用力，那个结扣得越死。",
+                action: "<b>干货建议：</b>撤退！强行从你的任务清单里划掉一个‘必须做但很恶心’的事。这不是逃避，是止损。把能量省下来，去喂养你真正喜欢的东西。"
+            };
+        } else {
+            res = {
+                meta: "生命底色：心生万物的统合家",
+                truth: commonTruth + "大白话：你的格局已经很大了，但现在的痛苦是因为你‘想得太明白，活得太孤独’。旧的圈子和身份已经装不下你了，你在经历灵魂的‘脱皮期’。你会觉得累，是因为你在和旧的惯性做最后的道别。",
+                action: "<b>干货建议：</b>断舍离到极致。把那些琐碎的杂事交给别人或者交给工具。空出你的大脑，去思考那个能让你心跳加速的蓝图。"
+            };
+        }
+
+        document.getElementById('res-meta').innerText = res.meta;
+        document.getElementById('res-yi').innerHTML = yiConfig[selectedType];
+        document.getElementById('res-truth').innerText = res.truth;
+        document.getElementById('res-action').innerHTML = res.action;
+        
+        // 预设微博链接
+        const shareTitle = encodeURIComponent(`我在心脉理顺了心气，发现了我的生命底色是：${res.meta}。针对“${userWords}”，易经给我的启示是...`);
+        document.getElementById('weibo-link').href = `http://service.weibo.com/share/share.php?title=${shareTitle}&url=${encodeURIComponent(window.location.href)}`;
+    }
+
+    function takeShot() {
+        html2canvas(document.getElementById('poster-capture'), { backgroundColor: '#f6f3eb', scale: 2 }).then(canvas => {
+            document.getElementById('final-img').src = canvas.toDataURL("image/png");
+            showPhase('4');
+        });
+    }
+</script>
+</body>
+</html>
